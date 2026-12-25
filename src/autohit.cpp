@@ -73,7 +73,7 @@ static bool IsActive() {
     if (mapState == MapState::Unknown) {
         auto const& blockers = MetaCore::Game::GetScoreSubmissionDisablers();
         // if uploads somehow aren't blocked by this mod, do nothing at all
-        bool blocked = blockers.contains(MOD_ID);
+        bool blocked = blockers.contains(DisplayName);
         bool replay = blockers.contains("Replay") || blockers.contains("replay");
         bool multiplayer = (bool) UnityEngine::Object::FindObjectOfType<MultiplayerController*>();
         bool solo = !multiplayer && (bool) UnityEngine::Object::FindObjectOfType<StandardLevelGameplayManager*>();
