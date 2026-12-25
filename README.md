@@ -7,8 +7,8 @@ Hits the notes for you. Score uploads are blocked while it is on.
 - hits score 110-115, about 3% score 103-109 (chain links are always 20)
 - touching a note with either saber counts as a good hit
 - bombs and walls still work normally
-- works in solo, party, and multiplayer lobbies you create yourself (BeatTogether)
-- never in quick play, lobbies you joined, or campaign
+- works in solo, party, and private multiplayer lobbies you create or join by code or invite (BeatTogether)
+- never in quick play or campaign
 
 Settings are in the AutoHit tab next to the modifiers:
 
