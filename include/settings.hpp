@@ -2,6 +2,9 @@
 
 #include "scotland2/shared/loader.hpp"
 
+// the name shown in game, including in BeatLeader's "submission disabled by" message
+constexpr char const* DisplayName = "Chromatic";
+
 // at this reach your sabers don't matter and every note gets hit wherever it is
 constexpr float ReachAnywhere = 200;
 
