@@ -56,8 +56,8 @@ static std::unordered_map<CutScoreBuffer*, int> deficits;
 static MapState mapState = MapState::Unknown;
 static UnityW<SaberManager> sabers;
 static float songTime = 0;
-// true only from pressing Create in the multiplayer menu until leaving that lobby
-static bool inOwnLobby = false;
+// true in a lobby you created or joined by code or invite, until you leave it
+static bool inPrivateLobby = false;
 
 static void ResetMap() {
     notes.clear();
@@ -67,8 +67,8 @@ static void ResetMap() {
     mapState = MapState::Unknown;
 }
 
-// Decided once per map. Counts for solo, party, and multiplayer lobbies you created yourself.
-// Never quick play, lobbies you joined, campaign or replays.
+// Decided once per map. Counts for solo, party, and private multiplayer lobbies.
+// Never quick play, campaign or replays.
 static bool IsActive() {
     if (mapState == MapState::Unknown) {
         auto const& blockers = MetaCore::Game::GetScoreSubmissionDisablers();
@@ -77,9 +77,9 @@ static bool IsActive() {
         bool replay = blockers.contains("Replay") || blockers.contains("replay");
         bool multiplayer = (bool) UnityEngine::Object::FindObjectOfType<MultiplayerController*>();
         bool solo = !multiplayer && (bool) UnityEngine::Object::FindObjectOfType<StandardLevelGameplayManager*>();
-        bool active = settings.enabled && blocked && !replay && (solo || (multiplayer && inOwnLobby));
+        bool active = settings.enabled && blocked && !replay && (solo || (multiplayer && inPrivateLobby));
         mapState = active ? MapState::Active : MapState::Inactive;
-        logger.info("Map started, auto hit active: {}, multiplayer: {}, own lobby: {}", active, multiplayer, inOwnLobby);
+        logger.info("Map started, auto hit active: {}, multiplayer: {}, private lobby: {}", active, multiplayer, inPrivateLobby);
     }
     return mapState == MapState::Active;
 }
@@ -299,13 +299,13 @@ MAKE_HOOK_MATCH(
     CreateServerFormData data
 ) {
     AutoHit_CreateLobby(self, data);
-    inOwnLobby = true;
+    inPrivateLobby = true;
 }
 MAKE_HOOK_MATCH(
     AutoHit_JoinByCode, &MultiplayerLobbyConnectionController::ConnectToParty, void, MultiplayerLobbyConnectionController* self, StringW serverCode
 ) {
-    inOwnLobby = false;
     AutoHit_JoinByCode(self, serverCode);
+    inPrivateLobby = true;
 }
 MAKE_HOOK_MATCH(
     AutoHit_JoinServer,
@@ -315,7 +315,7 @@ MAKE_HOOK_MATCH(
     INetworkPlayer* server,
     StringW password
 ) {
-    inOwnLobby = false;
+    inPrivateLobby = false;
     AutoHit_JoinServer(self, server, password);
 }
 MAKE_HOOK_MATCH(
@@ -327,7 +327,7 @@ MAKE_HOOK_MATCH(
     SongPackMask songPackMask,
     bool allowSongSelection
 ) {
-    inOwnLobby = false;
+    inPrivateLobby = false;
     AutoHit_QuickPlay(self, beatmapDifficultyMask, songPackMask, allowSongSelection);
 }
 MAKE_HOOK_MATCH(
@@ -337,11 +337,11 @@ MAKE_HOOK_MATCH(
     MultiplayerLobbyConnectionController* self,
     SelectMultiplayerLobbyDestination* lobbyDestination
 ) {
-    inOwnLobby = false;
     AutoHit_JoinInvite(self, lobbyDestination);
+    inPrivateLobby = true;
 }
 MAKE_HOOK_MATCH(AutoHit_LeaveLobby, &MultiplayerLobbyConnectionController::LeaveLobby, void, MultiplayerLobbyConnectionController* self) {
-    inOwnLobby = false;
+    inPrivateLobby = false;
     AutoHit_LeaveLobby(self);
 }
 
