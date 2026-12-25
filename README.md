@@ -10,7 +10,7 @@ Hits the notes for you. Score uploads are blocked while it is on.
 - works in solo, party, and private multiplayer lobbies you create or join by code or invite (BeatTogether)
 - never in quick play or campaign
 
-Settings are in the AutoHit tab next to the modifiers:
+Settings are in the Chromatic tab next to the modifiers:
 
 - Notes hit %: turn it down to miss more
 - Saber reach: smaller looks more natural, 0 = only notes you touch, 200 = hits everything on its own
