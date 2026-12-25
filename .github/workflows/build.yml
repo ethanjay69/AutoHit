@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build zip
+
+      - name: Get dependencies and Android compiler
+        uses: Fernthedev/qpm-action@v1
+        with:
+          workflow_token: ${{ secrets.GITHUB_TOKEN }}
+          restore: true
+          resolve_ndk: true
+          cache: true
+
+      - name: Build
+        run: |
+          cmake -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -B build
+          cmake --build build
+
+      - name: Package
+        run: |
+          qpm qmod manifest
+          cat mod.json
+          zip -j AutoHit.qmod mod.json build/libautohit.so
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoHit
+          path: AutoHit.qmod
+          if-no-files-found: error
