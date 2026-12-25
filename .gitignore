@@ -1,0 +1,7 @@
+build/
+extern/
+extern.cmake
+qpm_defines.cmake
+ndkpath.txt
+mod.json
+*.qmod
