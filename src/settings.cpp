@@ -47,17 +47,17 @@ void SaveSettings() {
 
 void UpdateScoreBlock() {
     // BeatLeader, ScoreSaber and the base game leaderboards all respect this
-    MetaCore::Game::SetScoreSubmission(MOD_ID, !settings.enabled);
+    MetaCore::Game::SetScoreSubmission(DisplayName, !settings.enabled);
 }
 
 void RegisterSettingsUI() {
     BSML::Register::RegisterGameplaySetupTab(
-        "AutoHit",
+        DisplayName,
         [](UnityEngine::GameObject* parent, bool firstActivation) {
             if (!firstActivation)
                 return;
             auto layout = BSML::Lite::CreateVerticalLayoutGroup(parent);
-            BSML::Lite::CreateToggle(layout, "AutoHit (blocks score uploads)", settings.enabled, [](bool value) {
+            BSML::Lite::CreateToggle(layout, "Chromatic (blocks score uploads)", settings.enabled, [](bool value) {
                 settings.enabled = value;
                 UpdateScoreBlock();
                 SaveSettings();
