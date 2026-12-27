@@ -71,12 +71,11 @@ static void ResetMap() {
 // Never quick play, campaign or replays.
 static bool IsActive() {
     if (mapState == MapState::Unknown) {
-        bool replay = blockers.contains("Replay") || blockers.contains("replay");
         bool multiplayer = (bool) UnityEngine::Object::FindObjectOfType<MultiplayerController*>();
         bool solo = !multiplayer && (bool) UnityEngine::Object::FindObjectOfType<StandardLevelGameplayManager*>();
-       bool active = settings.enabled && !replay && (solo || multiplayer);
+        bool active = settings.enabled && (solo || multiplayer);
         mapState = active ? MapState::Active : MapState::Inactive;
-        logger.info("Map started, auto hit active: {}, multiplayer: {}, private lobby: {}", active, multiplayer, inPrivateLobby);
+        logger.info("Map started, auto hit active: {}, multiplayer: {}", active, multiplayer);
     }
     return mapState == MapState::Active;
 }
