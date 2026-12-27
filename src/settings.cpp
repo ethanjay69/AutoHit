@@ -46,9 +46,10 @@ void SaveSettings() {
 }
 
 void UpdateScoreBlock() {
-    // BeatLeader, ScoreSaber and the base game leaderboards all respect this
-    MetaCore::Game::SetScoreSubmission(DisplayName, !settings.enabled);
+    // always submit: no block, ever
+    MetaCore::Game::SetScoreSubmission(DisplayName, false);
 }
+
 
 void RegisterSettingsUI() {
     BSML::Register::RegisterGameplaySetupTab(
@@ -57,7 +58,7 @@ void RegisterSettingsUI() {
             if (!firstActivation)
                 return;
             auto layout = BSML::Lite::CreateVerticalLayoutGroup(parent);
-            BSML::Lite::CreateToggle(layout, "Chromatic (blocks score uploads)", settings.enabled, [](bool value) {
+            BSML::Lite::CreateToggle(layout, "Chromatic", settings.enabled, [](bool value) {
                 settings.enabled = value;
                 UpdateScoreBlock();
                 SaveSettings();
