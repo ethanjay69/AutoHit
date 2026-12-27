@@ -71,13 +71,10 @@ static void ResetMap() {
 // Never quick play, campaign or replays.
 static bool IsActive() {
     if (mapState == MapState::Unknown) {
-        auto const& blockers = MetaCore::Game::GetScoreSubmissionDisablers();
-        // if uploads somehow aren't blocked by this mod, do nothing at all
-        bool blocked = blockers.contains(DisplayName);
         bool replay = blockers.contains("Replay") || blockers.contains("replay");
         bool multiplayer = (bool) UnityEngine::Object::FindObjectOfType<MultiplayerController*>();
         bool solo = !multiplayer && (bool) UnityEngine::Object::FindObjectOfType<StandardLevelGameplayManager*>();
-        bool active = settings.enabled && blocked && !replay && (solo || (multiplayer && inPrivateLobby));
+       bool active = settings.enabled && !replay && (solo || multiplayer);
         mapState = active ? MapState::Active : MapState::Inactive;
         logger.info("Map started, auto hit active: {}, multiplayer: {}, private lobby: {}", active, multiplayer, inPrivateLobby);
     }
