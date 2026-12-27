@@ -47,7 +47,7 @@ void SaveSettings() {
 
 void UpdateScoreBlock() {
     // always submit: no block, ever
-    MetaCore::Game::SetScoreSubmission(DisplayName, false);
+    MetaCore::Game::SetScoreSubmission(DisplayName, true);
 }
 
 
