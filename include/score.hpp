@@ -13,19 +13,21 @@ namespace Score {
         return std::uniform_real_distribution<float>(0, 100)(rng) < percent;
     }
 
-    // How many points below 115 a hit should land.
+       // How many points below 115 a hit should land: mostly small misses, sometimes rough cuts.
     template <class Rng>
     int RollDeficit(Rng& rng, float lowScoreChance) {
-        bool low = Chance(rng, lowScoreChance);
-        int score = low ? std::uniform_int_distribution<int>(103, 109)(rng) : std::uniform_int_distribution<int>(110, Perfect)(rng);
-        return Perfect - score;
+        if (Chance(rng, lowScoreChance))
+            return std::uniform_int_distribution<int>(13, 25)(rng); // rough cut, ~90-102
+        return std::uniform_int_distribution<int>(0, 5)(rng);       // good cut, 110-115
     }
 
-    // The points come off the 15 "how close to the center" points.
-    constexpr int CenterPoints(int maxCenter, int deficit) {
-        return std::max(0, maxCenter - deficit);
+    // Spread a total deficit over the three score buckets, proportional to their maxes.
+    inline void SplitDeficit(int maxA, int& a, int maxB, int& b, int maxC, int& c, int deficit) {
+        int totalMax = std::max(1, maxA + maxB + maxC);
+        a = std::max(0, maxA - (deficit * maxA) / totalMax);
+        b = std::max(0, maxB - (deficit * maxB) / totalMax);
+        c = std::max(0, maxC - (deficit * maxC) / totalMax);
     }
-}
 
 // Distance from point p to the line between a and b (the saber blade).
 template <class V>
