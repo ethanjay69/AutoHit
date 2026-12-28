@@ -71,11 +71,13 @@ static void ResetMap() {
 // Never quick play, campaign or replays.
 static bool IsActive() {
     if (mapState == MapState::Unknown) {
+        auto const& blockers = MetaCore::Game::GetScoreSubmissionDisablers();
+        bool replay = blockers.contains("Replay") || blockers.contains("replay");
         bool multiplayer = (bool) UnityEngine::Object::FindObjectOfType<MultiplayerController*>();
         bool solo = !multiplayer && (bool) UnityEngine::Object::FindObjectOfType<StandardLevelGameplayManager*>();
-        bool active = settings.enabled && (solo || multiplayer);
+        bool active = settings.enabled && !replay && (solo || (multiplayer && inPrivateLobby));
         mapState = active ? MapState::Active : MapState::Inactive;
-        logger.info("Map started, auto hit active: {}, multiplayer: {}", active, multiplayer);
+        logger.info("Map started, auto hit active: {}, multiplayer: {}, private lobby: {}", active, multiplayer, inPrivateLobby);
     }
     return mapState == MapState::Active;
 }
@@ -93,6 +95,15 @@ struct Slice {
     UnityEngine::Vector3 normal;
     UnityEngine::Vector3 direction;
 };
+
+// true if the saber is moving roughly along the note's allowed cut direction
+static bool SwingLooksRight(Slice const& slice, NoteController* note) {
+    auto arrows = note->noteData->cutDir;
+    float dot = UnityEngine::Vector3::Dot(slice.direction, arrows.normalized);
+    if (dot < 0)
+        dot = -dot; // reverse swing also counts in-game
+    return dot > 0.7f; // within ~45 degrees of the arrow
+}
 
 // Slice the way the saber is really moving, or neatly along the arrow if it is nearly still.
 static Slice GetSlice(NoteController* note, Saber* saber) {
@@ -114,16 +125,28 @@ static Slice GetSlice(NoteController* note, Saber* saber) {
     };
 }
 
-static void HitNote(NoteController* note, Saber* saber, Slice const& slice) {
+static void HitNote(NoteController* note, Saber* saber, Slice const& slice, bool touched) {
     // the game's own way of announcing a cut, so score, combo, sound and effects all work normally
     static auto sendCut = il2cpp_utils::FindMethodUnsafe(classof(NoteController*), "SendNoteWasCutEvent", 1);
     if (!sendCut)
         return;
 
-      auto data = note->noteData;
+    // if the saber wasn't moving along the arrow, claim the arrow direction instead,
+    // so the replay never shows a wrong-direction cut with a good score
+    Slice use = slice;
+    if (!touched && !SwingLooksRight(slice, note)) {
+        auto rotation = note->noteTransform->rotation;
+        use = {
+            slice.point,
+            slice.normal,
+            UnityEngine::Quaternion::op_Multiply(rotation, UnityEngine::Vector3(0, -1, 0))
+        };
+    }
+
+    auto data = note->noteData;
     auto transform = note->noteTransform;
     // slight inaccuracy so cuts aren't pixel-perfect every time
-    float dirDev = std::uniform_real_distribution<float>(0.0f, 15.0f)(rng);   // degrees off the arrow
+    float dirDev = std::uniform_real_distribution<float>(0.0f, 15.0f)(rng);     // degrees off the arrow
     float centerDist = std::uniform_real_distribution<float>(0.0f, 0.15f)(rng); // up to 15cm off-center
     NoteCutInfo info(
         data,
@@ -132,12 +155,12 @@ static void HitNote(NoteController* note, Saber* saber, Slice const& slice) {
         true,   // saberTypeOK
         false,  // wasCutTooSoon
         std::max(saber->bladeSpeed, 3.0f),
-        slice.direction,
+        use.direction,
         data->colorType == ColorType::ColorA ? SaberType::SaberA : SaberType::SaberB,
         data->time - songTime,
         dirDev,  // cutDirDeviation
-        slice.point,
-        slice.normal,
+        use.point,
+        use.normal,
         0,  // cutAngle
         centerDist,  // cutDistanceToCenter
         note->worldRotation,
@@ -176,7 +199,7 @@ MAKE_HOOK_MATCH(AutoHit_SongUpdate, &AudioTimeSyncController::Update, void, Audi
             continue;
         auto saber = SaberFor(note);
         if (saber && InReach(note, saber))
-            HitNote(note, saber, GetSlice(note, saber));
+            HitNote(note, saber, GetSlice(note, saber), false);
     }
 }
 
@@ -197,7 +220,7 @@ MAKE_HOOK_MATCH(
     auto data = noteController->noteData;
     if (data->gameplayType == NoteData::GameplayType::Bomb || !(data->scoringType > NoteData::ScoringType::NoScore))
         return;
-        // humans are late more often than early: mostly within ±30-90ms
+    // humans are late more often than early: mostly within ±30-90ms
     float offset = std::uniform_real_distribution<float>(-0.03f, 0.09f)(rng);
     notes[noteController] = {data->time + offset, Score::Chance(rng, settings.hitChance)};
 }
@@ -231,7 +254,7 @@ static bool HitTouchedNote(NoteController* note, UnityEngine::Vector3 point, Uni
     auto saber = SaberFor(note);
     if (!saber)
         return false;
-    HitNote(note, saber, {point, UnityEngine::Quaternion::op_Multiply(orientation, UnityEngine::Vector3(0, 1, 0)), direction.normalized});
+    HitNote(note, saber, {point, UnityEngine::Quaternion::op_Multiply(orientation, UnityEngine::Vector3(0, 1, 0)), direction.normalized}, true);
     return true;
 }
 
@@ -284,10 +307,10 @@ MAKE_HOOK_MATCH(AutoHit_ScoreRefresh, &CutScoreBuffer::RefreshScores, void, CutS
     // chain links are always worth a flat 20
     if (!rules || rules->fixedCutScore > 0)
         return;
-      int before, center, after;
+    int before, center, after;
     Score::SplitDeficit(rules->maxBeforeCutScore, before,
-                        rules->maxCenterDistanceCutScore, center,
-                        rules->maxAfterCutScore, after, deficit->second);
+                       rules->maxCenterDistanceCutScore, center,
+                       rules->maxAfterCutScore, after, deficit->second);
     self->_beforeCutScore = before;
     self->_afterCutScore = after;
     self->_centerDistanceCutScore = center;
