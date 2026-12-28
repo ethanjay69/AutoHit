@@ -13,7 +13,7 @@ namespace Score {
         return std::uniform_real_distribution<float>(0, 100)(rng) < percent;
     }
 
-       // How many points below 115 a hit should land: mostly small misses, sometimes rough cuts.
+    // How many points below 115 a hit should land: mostly small misses, sometimes rough cuts.
     template <class Rng>
     int RollDeficit(Rng& rng, float lowScoreChance) {
         if (Chance(rng, lowScoreChance))
@@ -28,6 +28,7 @@ namespace Score {
         b = std::max(0, maxB - (deficit * maxB) / totalMax);
         c = std::max(0, maxC - (deficit * maxC) / totalMax);
     }
+}
 
 // Distance from point p to the line between a and b (the saber blade).
 template <class V>
@@ -39,3 +40,4 @@ float DistanceToBlade(V const& p, V const& a, V const& b) {
     float dx = apx - t * abx, dy = apy - t * aby, dz = apz - t * abz;
     return std::sqrt(dx * dx + dy * dy + dz * dz);
 }
+
