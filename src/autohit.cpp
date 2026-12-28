@@ -120,23 +120,26 @@ static void HitNote(NoteController* note, Saber* saber, Slice const& slice) {
     if (!sendCut)
         return;
 
-    auto data = note->noteData;
+      auto data = note->noteData;
     auto transform = note->noteTransform;
+    // slight inaccuracy so cuts aren't pixel-perfect every time
+    float dirDev = std::uniform_real_distribution<float>(0.0f, 15.0f)(rng);   // degrees off the arrow
+    float centerDist = std::uniform_real_distribution<float>(0.0f, 0.15f)(rng); // up to 15cm off-center
     NoteCutInfo info(
         data,
         true,   // speedOK
         true,   // directionOK
         true,   // saberTypeOK
         false,  // wasCutTooSoon
-        std::max(saber->bladeSpeed, 5.0f),
+        std::max(saber->bladeSpeed, 3.0f),
         slice.direction,
         data->colorType == ColorType::ColorA ? SaberType::SaberA : SaberType::SaberB,
         data->time - songTime,
-        0,  // cutDirDeviation
+        dirDev,  // cutDirDeviation
         slice.point,
         slice.normal,
         0,  // cutAngle
-        0,  // cutDistanceToCenter
+        centerDist,  // cutDistanceToCenter
         note->worldRotation,
         note->inverseWorldRotation,
         transform->rotation,
@@ -194,8 +197,8 @@ MAKE_HOOK_MATCH(
     auto data = noteController->noteData;
     if (data->gameplayType == NoteData::GameplayType::Bomb || !(data->scoringType > NoteData::ScoringType::NoScore))
         return;
-    // up to 20ms early or late, so it doesn't look robotic
-    float offset = std::uniform_real_distribution<float>(-0.02, 0.02)(rng);
+        // humans are late more often than early: mostly within ±30-90ms
+    float offset = std::uniform_real_distribution<float>(-0.03f, 0.09f)(rng);
     notes[noteController] = {data->time + offset, Score::Chance(rng, settings.hitChance)};
 }
 
@@ -281,9 +284,13 @@ MAKE_HOOK_MATCH(AutoHit_ScoreRefresh, &CutScoreBuffer::RefreshScores, void, CutS
     // chain links are always worth a flat 20
     if (!rules || rules->fixedCutScore > 0)
         return;
-    self->_beforeCutScore = rules->maxBeforeCutScore;
-    self->_afterCutScore = rules->maxAfterCutScore;
-    self->_centerDistanceCutScore = Score::CenterPoints(rules->maxCenterDistanceCutScore, deficit->second);
+      int before, center, after;
+    Score::SplitDeficit(rules->maxBeforeCutScore, before,
+                        rules->maxCenterDistanceCutScore, center,
+                        rules->maxAfterCutScore, after, deficit->second);
+    self->_beforeCutScore = before;
+    self->_afterCutScore = after;
+    self->_centerDistanceCutScore = center;
 }
 
 // know which kind of multiplayer lobby this is
