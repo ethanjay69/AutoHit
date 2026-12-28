@@ -98,8 +98,9 @@ struct Slice {
 
 // true if the saber is moving roughly along the note's allowed cut direction
 static bool SwingLooksRight(Slice const& slice, NoteController* note) {
-    auto arrows = note->noteData->cutDir;
-    float dot = UnityEngine::Vector3::Dot(slice.direction, arrows.normalized);
+    // the note's local -Y axis points along its cut arrow (same as GetSlice's fallback)
+    auto arrowDir = UnityEngine::Quaternion::op_Multiply(note->noteTransform->rotation, UnityEngine::Vector3(0, -1, 0));
+    float dot = UnityEngine::Vector3::Dot(slice.direction, arrowDir.normalized);
     if (dot < 0)
         dot = -dot; // reverse swing also counts in-game
     return dot > 0.7f; // within ~45 degrees of the arrow
